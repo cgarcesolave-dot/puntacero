@@ -1,0 +1,24 @@
+{
+  "name": "puntacero",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "build:single": "vite build --mode single && node scripts/single.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/sofia-sans-condensed": "^6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0"
+  }
+}
