@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Dart, MISS, isValidDart, label, points } from '../src/engine/dart';
-import { type GameConfig, average, replay } from '../src/engine/x01';
+import { type GameConfig, average, replaceDart, replay } from '../src/engine/x01';
 import { checkout } from '../src/engine/checkout';
 import { cleanNames, toRecord, totals } from '../src/engine/stats';
 
@@ -84,6 +84,27 @@ describe('bust y cierre', () => {
   });
   it('ignora dardos después de ganar', () => {
     expect(replay(game(), D(`${to40} 20 D20 T20`)).players[0].darts).toBe(11);
+  });
+});
+
+describe('corregir un dardo', () => {
+  it('cambia el puntaje sin mover el turno', () => {
+    const d = replaceDart(game({}, 2), D('20 20 20'), 0, 1, D('T20')[0]);
+    expect(replay(game({}, 2), d).players[0].remaining).toBe(401);
+  });
+  it('si ahora hay bust antes, el dardo sobrante no pasa al rival', () => {
+    const c = game({ start: 301 }, 2);
+    const before = D('T20 T20 T20 0 0 0 T20 20 1 0 0 0'); // J1 queda en 40
+    const out = replaceDart(c, [...before, ...D('1 1 1')], 12, 12, D('T20')[0]);
+    expect(out).toHaveLength(13);
+    const s = replay(c, out);
+    expect([s.last?.bust, s.players[0].remaining, s.current, s.players[1].darts]).toEqual([true, 40, 1, 6]);
+  });
+  it('corregir un bust reabre el turno', () => {
+    const c = game({ start: 301 }, 2);
+    const before = D('T20 T20 T20 0 0 0 T20 20 1 0 0 0');
+    const s = replay(c, replaceDart(c, [...before, ...D('T20')], 12, 12, D('20')[0]));
+    expect([s.current, s.players[0].remaining, s.visit.darts.length]).toEqual([0, 20, 1]);
   });
 });
 

@@ -11,6 +11,8 @@ const NUMBERS = [...Array.from({ length: 20 }, (_, i) => i + 1), 25];
 export const gameShell = `<main class="game">
   <section class="panel" id="panel"></section>
   <ol class="rivals" id="rivals"></ol>
+  <section class="eye" id="eye" aria-label="Cámara" hidden><canvas></canvas><p role="status"></p>
+    <button class="main" hidden></button><button class="quiet" data-act="debug">Depurar</button></section>
   <section class="pad" id="pad" aria-label="Teclado">
     ${NUMBERS.slice(0, 20).map((n) => `<button data-act="dart" data-n="${n}"></button>`).join('')}
     <button class="mod dbl" data-act="mod" data-v="2">Doble</button>
@@ -21,15 +23,30 @@ export const gameShell = `<main class="game">
   </section>
 </main>`;
 
-export function updateGame(c: GameConfig, s: GameState, mod: Mod, canUndo: boolean): void {
-  const p = s.players[s.current];
-  const me = c.players[s.current];
-  const thrown = s.visit.darts;
-  const route = checkout(p.remaining, 3 - thrown.length, c.doubleOut);
+export interface GameView {
+  mod: Mod;
+  canUndo: boolean;
+  /** El turno terminó pero los dardos siguen en la diana: se muestra hasta retirarlos. */
+  held: boolean;
+  /** Dardo del turno que se está corrigiendo. */
+  fix: number | null;
+  /** Lecturas dudosas de la cámara, por posición en el turno. */
+  doubts: boolean[];
+}
 
-  const last = s.last && thrown.length === 0 ? s.last : null;
+export function updateGame(c: GameConfig, s: GameState, { mod, canUndo, held, fix, doubts }: GameView): void {
+  const who = held && s.last ? s.last.player : s.current;
+  const visit = held && s.last ? s.last : s.visit;
+  const p = s.players[who];
+  const me = c.players[who];
+  const thrown = visit.darts;
+  const route = held || fix !== null ? null : checkout(p.remaining, 3 - thrown.length, c.doubleOut);
+
+  const last = !held && s.last && thrown.length === 0 ? s.last : null;
   const lastName = last ? esc(c.players[last.player].name) : '';
-  const note = last
+  const note = fix !== null ? `<b>Corrige ${label(thrown[fix])}:</b> toca el valor real`
+    : held ? visit.bust ? `<b>Bust.</b> Vuelve a ${visit.from}` : `Anotó <b>${visit.score}</b>`
+    : last
     ? last.bust ? `<b>Bust.</b> ${lastName} vuelve a ${last.from}` : `${lastName} anotó <b>${last.score}</b>`
     : thrown.length ? `Turno: <b>${s.visit.score}</b>` : 'Primer dardo';
 
@@ -39,17 +56,18 @@ export function updateGame(c: GameConfig, s: GameState, mod: Mod, canUndo: boole
     <div class="bar"><h1>${esc(me.name)}</h1><button class="quiet" data-act="home">Menú</button></div>
     <div class="score"><strong aria-label="Restan ${p.remaining}">${p.remaining}</strong></div>
     <div class="visit">
-      <div class="slots">${[0, 1, 2].map((i) => `<span class="${thrown[i] ? 'in' : ''}">${thrown[i] ? label(thrown[i]) : ''}</span>`).join('')}</div>
-      <p class="avg"><b>${dec(average(s, s.current))}</b> promedio</p>
+      <div class="slots">${[0, 1, 2].map((i) => `<button data-act="fix" data-i="${i}" class="${thrown[i] ? 'in' : ''}" aria-pressed="${fix === i}" ${thrown[i] ? '' : 'disabled'}
+        aria-label="${thrown[i] ? `Corregir ${label(thrown[i])}` : `Dardo ${i + 1}`}">${thrown[i] ? label(thrown[i]) : ''}${doubts[i] ? '?' : ''}</button>`).join('')}</div>
+      <p class="avg"><b>${dec(average(s, who))}</b> promedio</p>
     </div>
     <div class="foot">
-      <p class="note ${last?.bust ? 'bust' : ''}" role="status">${note}</p>
+      <p class="note ${last?.bust || (held && visit.bust) || fix !== null ? 'bust' : ''}" role="status">${note}</p>
       ${route ? `<div class="route"><span>Cierre</span>${route.map((d, i) => `<button data-act="route" data-n="${d.n}" data-m="${d.m}"
         ${i ? 'disabled' : ''} aria-label="${i ? '' : 'Anotar '}${label(d)}">${label(d)}</button>`).join('')}</div>` : ''}
     </div>`;
 
   const rivals = document.getElementById('rivals')!;
-  const order = c.players.map((_, k) => (s.current + k) % c.players.length).slice(1);
+  const order = c.players.map((_, k) => (who + k) % c.players.length).slice(1);
   rivals.hidden = order.length === 0;
   rivals.innerHTML = order.map((i) => `<li data-color="${c.players[i].color}">
     <span>${esc(c.players[i].name)}</span><b>${s.players[i].remaining}</b><small>${dec(average(s, i))}</small></li>`).join('');

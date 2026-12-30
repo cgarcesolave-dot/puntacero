@@ -15,14 +15,14 @@ Marcador de dardos (PWA) para diana de puntas de acero. Sin backend: todo se gua
 
 1. Marcador manual (hecha)
 2. Cámara y calibración (hecha)
-3. Detección de dardos
+3. Detección de dardos (hecha)
 4. Experiencia: voz, sonido, corrección, Around the Clock
 
 ## Estructura
 
 - `src/engine/`: reglas puras, sin DOM. La partida es configuración + lista de dardos; el estado se recalcula con `replay`, así que deshacer o corregir un dardo es editar esa lista.
-- `src/vision/`: cámara, homografía y calibración. OpenCV.js se incorpora en la fase 3.
+- `src/vision/`: cámara, homografía, calibración y detector (`detector.ts`), que solo depende de imágenes RGBA.
 - `src/ui/`: pantallas.
-- `tests/`: pruebas del motor.
+- `tests/`: pruebas del motor y del detector con dardos simulados en 3D. `npm run sim` mide la precisión en seis posiciones de cámara.
 
 El promedio cuenta los dardos realmente lanzados; los de un turno con bust suman 0 puntos.

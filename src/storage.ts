@@ -7,6 +7,8 @@ export interface Setup {
   start: 501 | 301;
   doubleOut: boolean;
   players: { name: string; color: number }[];
+  /** Puntaje automático con la cámara, si está calibrada. */
+  auto?: boolean;
 }
 export interface SavedGame { id: string; config: GameConfig; darts: Dart[] }
 
@@ -33,6 +35,9 @@ export const store = {
   saveGame: (g: SavedGame | null) => write('game', g),
   calibration: () => read<Calibration | null>('calibration', null),
   saveCalibration: (c: Calibration) => write('calibration', c),
+  /** Recorte de la diana al calibrar (JPEG), para saber si la cámara se movió. */
+  base: () => read<string | null>('base', null),
+  saveBase: (url: string) => write('base', url),
   history: () => read<GameRecord[]>('history', []),
   saveHistory: (h: GameRecord[]) => write('history', h),
 };

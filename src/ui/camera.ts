@@ -2,6 +2,7 @@ import { ANCHORS, type Pt, scoreAt } from '../engine/board';
 import { label, points as value } from '../engine/dart';
 import { store } from '../storage';
 import { type Calibration, mapping, rescale } from '../vision/calibration';
+import { boardRoi, pose, roiSize } from '../vision/pose';
 import { cameraError, closeCamera, openCamera } from '../vision/camera';
 import { project } from '../vision/homography';
 import { anchorHint, drawBoard, drawHandle, drawLoupe, fit, toImage, toScreen } from './overlay';
@@ -71,7 +72,7 @@ export function mountCamera(root: HTMLElement, onExit: () => void): () => void {
       tray.innerHTML = n < 4
         ? `<div class="step">${anchorHint(n)}<p role="status"><b>Punto ${n + 1} de 4: ${a.a} | ${a.b}</b>
             La unión de ${a.a} y ${a.b}, ${a.where}, en el borde exterior del anillo de dobles. Arrastra para afinar.</p></div>`
-        : `<p role="status">${ok ? '<b>Revisa las líneas.</b> Deben caer sobre los alambres y los números deben coincidir. Arrastra un punto para afinar.'
+        : `<p role="status">${ok ? '<b>Revisa las líneas.</b> Deben caer sobre los alambres y los números deben coincidir. Arrastra un punto para afinar.' + angleNote({ ...size(), points: marks })
           : '<b>Los puntos no cuadran.</b> Deben ir en orden: arriba, derecha, abajo e izquierda. Borra y vuelve a marcar.'}</p>`;
       tray.innerHTML += `${n === 4 ? btn('save', 'Guardar calibración', 'go', !ok) : ''}
         <div class="row">${btn('back', 'Borrar último punto', 'quiet', n === 0)}${btn('cancel', 'Cancelar')}</div>`;
@@ -80,11 +81,27 @@ export function mountCamera(root: HTMLElement, onExit: () => void): () => void {
       const map = cal && mapping(cal);
       const hit = probe && map ? scoreAt(project(map.toBoard, probe)) : null;
       const text = hit ? `<b class="hit">${label(hit)}</b> ${value(hit)} puntos`
-        : map ? '<b>Cámara calibrada.</b> Toca cualquier zona de la diana para comprobar el puntaje.'
+        : map ? '<b>Cámara calibrada.</b> Toca cualquier zona de la diana para comprobar el puntaje.' + angleNote(cal!)
         : store.calibration() ? '<b>Hay que recalibrar.</b> La imagen cambió de orientación desde la última vez.'
-        : '<b>Encuadra la diana completa</b> y deja el teléfono fijo, un poco a un lado y a la altura de la diana.';
+        : '<b>Encuadra la diana completa y sin dardos</b> y deja el teléfono fijo, un poco a un lado y a la altura de la diana.';
       tray.innerHTML = `<p role="status">${text}</p>${btn('freeze', map ? 'Recalibrar' : 'Calibrar', map ? 'alt' : 'go')}<div class="row">${exit}</div>`;
     }
+  }
+  /** De frente, las plumas tapan la punta y el puntaje automático falla. */
+  const angleNote = (c: Calibration): string => {
+    const a = pose(c)?.angle ?? 90;
+    if (a < 15) return ` <strong>La cámara está casi de frente (${Math.round(a)}°).</strong> Muévela más a un lado, entre 20° y 50°, para que se vean las puntas.`;
+    if (a > 60) return ` <strong>La cámara está muy de lado (${Math.round(a)}°).</strong> Acércala al frente, entre 20° y 50°.`;
+    return '';
+  };
+  function saveBase(c: Calibration): void {
+    const roi = boardRoi(c, pose(c)!);
+    const s = roiSize(roi);
+    const cv = document.createElement('canvas');
+    cv.width = s.w;
+    cv.height = s.h;
+    cv.getContext('2d')!.drawImage(still, roi.x, roi.y, roi.w, roi.h, 0, 0, s.w, s.h);
+    store.saveBase(cv.toDataURL('image/jpeg', 0.8));
   }
   const refresh = () => { still.hidden = mode !== 'mark'; panel(); draw(); };
 
@@ -122,7 +139,9 @@ export function mountCamera(root: HTMLElement, onExit: () => void): () => void {
     back: () => { marks.pop(); refresh(); },
     cancel: () => { mode = 'live'; refresh(); },
     save: () => {
-      store.saveCalibration({ w: still.width, h: still.height, points: marks });
+      const c = { w: still.width, h: still.height, points: marks };
+      store.saveCalibration(c);
+      saveBase(c);
       mode = 'live';
       refresh();
     },

@@ -24,6 +24,8 @@ export function setupView(s: Setup, saved: SavedGame | null, calibrated: boolean
         </li>`).join('')}
       </ul>
       ${n < 4 ? '<button class="add" data-act="add">Agregar jugador</button>' : ''}
+      ${calibrated ? `<label class="switch" for="auto"><span><b>Puntaje automático</b><small>La cámara anota los dardos</small></span>
+        <input id="auto" type="checkbox" role="switch" ${s.auto !== false ? 'checked' : ''}></label>` : ''}
       <button class="camrow" data-act="camera"><b>Cámara</b><span>${calibrated ? 'Calibrada' : 'Sin calibrar'}</span></button>
       <button class="go" data-act="start">Empezar</button>
     </section>

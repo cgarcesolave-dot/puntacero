@@ -1,17 +1,18 @@
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => {
-  const single = mode === 'single';
-  return {
+export default defineConfig({
     base: './',
-    build: single ? { outDir: 'dist-single', assetsInlineLimit: 1e6 } : {},
+    test: { include: [process.env.SIM ? 'tests/*.sim.ts' : 'tests/*.test.ts'], alias: { '@techstark/opencv-js': new URL('./tests/support/opencv-node.ts', import.meta.url).pathname } },
+    build: { chunkSizeWarningLimit: 12000 },
     plugins: [
       VitePWA({
-        disable: single,
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-        workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], globIgnores: ['**/*{cyrillic,greek,vietnamese}*'] },
+        workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], globIgnores: ['**/*{cyrillic,greek,vietnamese}*', '**/opencv*'],
+          // OpenCV pesa 10 MB: se guarda la primera vez que se usa, no al instalar.
+          runtimeCaching: [{ urlPattern: /\/assets\/opencv[^/]*\.js$/, handler: 'CacheFirst', options: { cacheName: 'opencv', expiration: { maxEntries: 1 } } }],
+        },
         manifest: {
           name: 'Puntacero', short_name: 'Puntacero', lang: 'es',
           description: 'Marcador de dardos para puntas de acero.',
@@ -24,5 +25,4 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
-  };
 });

@@ -98,6 +98,22 @@ export function replay(config: GameConfig, darts: readonly Dart[]): GameState {
   return s;
 }
 
+/**
+ * Cambia un dardo del turno que empieza en `start`. Los dardos del mismo turno que
+ * sobren (p. ej. si ahora hay bust antes) se descartan en vez de pasar al siguiente jugador.
+ */
+export function replaceDart(
+  config: GameConfig, darts: readonly Dart[], start: number, index: number, dart: Dart,
+): Dart[] {
+  const out = darts.slice(0, start);
+  for (let i = start; i < darts.length; i++) {
+    out.push(i === index ? dart : darts[i]);
+    const s = replay(config, out);
+    if (s.winner !== null || s.visit.darts.length === 0) break;
+  }
+  return out;
+}
+
 /** Promedio de 3 dardos, contando los dardos realmente lanzados (los de un bust suman 0). */
 export function average(s: GameState, i: number): number {
   const p = s.players[i];
