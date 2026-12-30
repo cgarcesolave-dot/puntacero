@@ -1,6 +1,7 @@
 import type { Dart } from './engine/dart';
 import type { GameConfig } from './engine/x01';
 import type { GameRecord } from './engine/stats';
+import type { Calibration } from './vision/calibration';
 
 export interface Setup {
   start: 501 | 301;
@@ -30,6 +31,8 @@ export const store = {
   saveSetup: (s: Setup) => write('setup', s),
   game: () => read<SavedGame | null>('game', null),
   saveGame: (g: SavedGame | null) => write('game', g),
+  calibration: () => read<Calibration | null>('calibration', null),
+  saveCalibration: (c: Calibration) => write('calibration', c),
   history: () => read<GameRecord[]>('history', []),
   saveHistory: (h: GameRecord[]) => write('history', h),
 };

@@ -9,6 +9,7 @@ import { type SavedGame, store } from './storage';
 import { setupView } from './ui/setup';
 import { statsView } from './ui/stats';
 import { type Mod, gameShell, updateGame, winView } from './ui/game';
+import { mountCamera } from './ui/camera';
 import { keepAwake } from './wakelock';
 
 const app = document.getElementById('app')!;
@@ -17,13 +18,22 @@ let game: SavedGame | null = store.game();
 let history = store.history();
 let mod: Mod = 1;
 let confirming = false;
-let view: 'setup' | 'game' | 'stats' = game ? 'game' : 'setup';
+let view: 'setup' | 'game' | 'stats' | 'camera' = game ? 'game' : 'setup';
+
+let closeCam: (() => void) | null = null;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 function render(): void {
   const state = view === 'game' && game ? replay(game.config, game.darts) : null;
-  keepAwake(state !== null && state.winner === null);
+  keepAwake(view === 'camera' || (state !== null && state.winner === null));
+
+  if (view === 'camera') {
+    closeCam ??= mountCamera(app, () => { view = 'setup'; render(); });
+    return;
+  }
+  closeCam?.();
+  closeCam = null;
 
   if (state && game) {
     if (state.winner !== null) {
@@ -36,7 +46,7 @@ function render(): void {
     app.innerHTML = statsView(history, confirming);
   } else {
     const open = game && replay(game.config, game.darts).winner === null ? game : null;
-    app.innerHTML = setupView(setup, open);
+    app.innerHTML = setupView(setup, open, store.calibration() !== null);
   }
 }
 
@@ -77,6 +87,7 @@ const actions: Record<string, (b: HTMLElement) => void> = {
   },
   home: () => { view = 'setup'; mod = 1; confirming = false; },
   resume: () => { view = 'game'; },
+  camera: () => { view = 'camera'; },
   stats: () => { view = 'stats'; },
   mode: (b) => { setup.start = Number(b.dataset.v) as 501 | 301; store.saveSetup(setup); },
   add: () => {

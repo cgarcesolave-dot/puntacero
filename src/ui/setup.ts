@@ -1,7 +1,7 @@
 import type { SavedGame, Setup } from '../storage';
 import { esc } from './html';
 
-export function setupView(s: Setup, saved: SavedGame | null): string {
+export function setupView(s: Setup, saved: SavedGame | null, calibrated: boolean): string {
   const n = s.players.length;
   return `<main class="setup">
     <header class="hero">
@@ -24,6 +24,7 @@ export function setupView(s: Setup, saved: SavedGame | null): string {
         </li>`).join('')}
       </ul>
       ${n < 4 ? '<button class="add" data-act="add">Agregar jugador</button>' : ''}
+      <button class="camrow" data-act="camera"><b>Cámara</b><span>${calibrated ? 'Calibrada' : 'Sin calibrar'}</span></button>
       <button class="go" data-act="start">Empezar</button>
     </section>
   </main>`;
